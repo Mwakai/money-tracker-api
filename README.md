@@ -1,59 +1,172 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Money Tracker API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A RESTful API built with Laravel that allows users to manage multiple wallets and track income and expense transactions. This is a backend-only application designed to be consumed by a frontend client.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Requirements
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- PHP 8.1+
+- Laravel 12
+- MySQL
+- Composer
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Setup
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+**1. Clone the repository**
+```bash
+git clone <repository-url>
+cd money-tracker-api
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+**2. Install dependencies**
+```bash
+composer install
+```
 
-## Laravel Sponsors
+**3. Copy the environment file and configure your database**
+```bash
+cp .env.example .env
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Update the following values in `.env`:
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=money_tracker_api
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-### Premium Partners
+**4. Generate application key**
+```bash
+php artisan key:generate
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+**5. Run migrations**
+```bash
+php artisan migrate
+```
 
-## Contributing
+**6. Start the development server**
+```bash
+php artisan serve
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+The API will be available at `http://localhost:8000`
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## API Endpoints
 
-## Security Vulnerabilities
+All endpoints are prefixed with `/api` and return JSON.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Users
 
-## License
+#### Create a user
+```
+POST /api/users
+```
+Request body:
+```json
+{
+    "name": "John Doe",
+    "email": "john@example.com"
+}
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+#### View user profile
+Returns all wallets, each wallet's balance, and the total balance across all wallets.
+```
+GET /api/users/{user}
+```
+
+---
+
+### Wallets
+
+#### Create a wallet
+```
+POST /api/users/{user}/wallets
+```
+Request body:
+```json
+{
+    "name": "Business Wallet"
+}
+```
+
+#### View a wallet
+Returns the wallet's balance and all its transactions.
+```
+GET /api/wallets/{wallet}
+```
+
+---
+
+### Transactions
+
+#### Add a transaction
+```
+POST /api/wallets/{wallet}/transactions
+```
+Request body:
+```json
+{
+    "type": "income",
+    "amount": 1500.00
+}
+```
+
+> `type` must be either `income` or `expense`. `amount` must be a positive number.
+
+---
+
+## Response Format
+
+All responses follow this structure:
+
+```json
+{
+    "data": {},
+    "message": "Success message",
+    "status": 200
+}
+```
+
+---
+
+## Database Structure
+
+```
+users
+├── id
+├── name
+├── email (unique)
+└── timestamps
+
+wallets
+├── id
+├── user_id (FK → users)
+├── name
+└── timestamps
+
+transactions
+├── id
+├── wallet_id (FK → wallets)
+├── type (income | expense)
+├── amount (decimal)
+└── timestamps
+```
+
+---
+
+## Balance Calculation
+
+Balances are calculated dynamically from transactions — nothing is stored:
+
+- **Wallet balance** = sum of income − sum of expenses for that wallet
+- **User total balance** = sum of all wallet balances
